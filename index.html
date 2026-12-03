@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDT Pro-forma Vote</title>
+<meta name="description" content="Vote on which items the urogynaecology MDT referral pro-forma should include.">
+<style>
+:root{
+  --bg:#f4f6f8; --card:#fff; --ink:#17212b; --muted:#5b6875; --line:#d9e0e6; --soft:#eef2f5;
+  --accent:#0b6e75; --accent-ink:#fff; --accent-soft:#e1f1f2;
+  --no:#b3261e; --no-soft:#fbe4e2; --opt:#9a6200; --opt-soft:#fdf1dc; --yes:#1f7a3f; --yes-soft:#e3f4e8;
+  --focus:#f2b705; --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1418; --card:#171e24; --ink:#e6ecf1; --muted:#9aa7b3; --line:#2b353e; --soft:#1e272e;
+    --accent:#4fb8bf; --accent-ink:#06282b; --accent-soft:#163437;
+    --no:#ff8a80; --no-soft:#3d1a18; --opt:#f0b54a; --opt-soft:#3a2c12; --yes:#5fd08a; --yes-soft:#163524;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1418; --card:#171e24; --ink:#e6ecf1; --muted:#9aa7b3; --line:#2b353e; --soft:#1e272e;
+  --accent:#4fb8bf; --accent-ink:#06282b; --accent-soft:#163437;
+  --no:#ff8a80; --no-soft:#3d1a18; --opt:#f0b54a; --opt-soft:#3a2c12; --yes:#5fd08a; --yes-soft:#163524;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line)}
+.hd{max-width:880px;margin:0 auto;padding:10px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.hd h1{font-size:17px;margin:0;font-weight:650;flex:1;min-width:200px}
+.prog{font-size:13px;color:var(--muted)}
+.meter{height:5px;background:var(--soft)}
+.meter i{display:block;height:100%;background:var(--accent);width:0;transition:width .2s}
+main{max-width:880px;margin:0 auto;padding:16px 16px 60px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;font:inherit;font-size:13.5px;cursor:pointer}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+.card h2{font-size:14px;margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card h2 .sp{flex:1}
+.intro p{margin:0 0 8px}
+.intro ul{margin:0 0 8px;padding-left:20px}
+.row{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px 12px}
+.f{display:flex;flex-direction:column;gap:3px}
+.f label{font-size:12.5px;font-weight:600}
+input[type=text],textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:6px 8px;width:100%}
+textarea{min-height:52px;resize:vertical}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:7px 0;border-top:1px solid var(--soft)}
+.item:first-of-type{border-top:0}
+.item .lab{font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{appearance:none;border:0;background:var(--card);color:var(--muted);font:inherit;font-size:12.5px;padding:6px 10px;cursor:pointer;border-left:1px solid var(--line);white-space:nowrap}
+.seg button:first-child{border-left:0}
+.seg button:hover{background:var(--soft)}
+.seg button[aria-pressed=true][data-v="1"]{background:var(--no-soft);color:var(--no);font-weight:650}
+.seg button[aria-pressed=true][data-v="2"]{background:var(--opt-soft);color:var(--opt);font-weight:650}
+.seg button[aria-pressed=true][data-v="3"]{background:var(--yes-soft);color:var(--yes);font-weight:650}
+.all{font-size:12px;text-transform:none;letter-spacing:0;font-weight:400;display:flex;gap:4px;align-items:center}
+.all button{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--muted);border-radius:6px;font:inherit;font-size:11.5px;padding:2px 7px;cursor:pointer}
+.cmt{margin-top:8px}
+.cmt summary{font-size:12.5px;color:var(--accent);cursor:pointer}
+.submit{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;z-index:15}
+.submit .in{max-width:880px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.submit .msg{flex:1;font-size:13px;color:var(--muted);min-width:180px}
+.req{color:var(--no)}
+.hint{font-size:12.5px;color:var(--muted)}
+dialog{border:1px solid var(--line);border-radius:12px;padding:0;width:min(640px,calc(100vw - 32px));background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(10,15,20,.55)}
+.dh{padding:12px 16px;border-bottom:1px solid var(--line);font-weight:650}
+.db{padding:14px 16px}
+.db p{margin:0 0 10px}
+.df{padding:10px 16px;border-top:1px solid var(--line);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+pre{white-space:pre-wrap;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:8px;padding:10px;max-height:40vh;overflow:auto;margin:0}
+.toast{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:60}
+.toast.show{opacity:1}
+@media (max-width:620px){
+  .item{grid-template-columns:minmax(0,1fr)}
+  .seg{width:100%}
+  .seg button{flex:1;padding:7px 4px;white-space:normal;line-height:1.2}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd"><h1>Urogynae MDT pro-forma — team vote</h1><span class="prog" id="prog"></span></div>
+  <div class="meter"><i id="bar"></i></div>
+</header>
+<main>
+  <section class="card intro">
+    <p>The team doesn't agree on which items the MDT referral form should include. Please vote on each one:</p>
+    <ul>
+      <li><b>Don't include</b>: leave it off the form</li>
+      <li><b>Optional</b>: on the form, but can be left blank</li>
+      <li><b>Mandatory</b>: must be completed before the case is listed</li>
+    </ul>
+    <p class="hint">See the items in context on the <a href="form/">draft form</a>. Skip anything you have no view on. Your votes are saved in this browser until you send them. <b>Send votes</b> opens your email with your votes ready to go to Rufus Cartwright.</p>
+    <div class="row">
+      <div class="f"><label for="vname">Your name <span class="req">*</span></label><input type="text" id="vname" autocomplete="name"></div>
+      <div class="f"><label for="vrole">Role <span class="req">*</span></label><input type="text" id="vrole" placeholder="e.g. Consultant, CNS, Physio"></div>
+    </div>
+  </section>
+  <div id="sections"></div>
+  <section class="card">
+    <h2>Anything missing?</h2>
+    <textarea id="suggest" placeholder="Items you'd like added, or general comments"></textarea>
+  </section>
+</main>
+<div class="submit"><div class="in">
+  <span class="msg" id="smsg"></span>
+  <button class="btn" type="button" id="bReset">Start again</button>
+  <button class="btn primary" type="button" id="bSend">Send votes</button>
+</div></div>
+
+<dialog id="dlg">
+  <div class="dh">Send your votes</div>
+  <div class="db">
+    <p id="dmsg">Your email app should open with the message ready. Press send there.</p>
+    <p class="hint">If nothing opened, copy the text below into an email to <b id="toAddr"></b>.</p>
+    <pre id="body"></pre>
+  </div>
+  <div class="df"><button class="btn" type="button" id="bCopy">Copy text</button><button class="btn" type="button" id="bMail">Open email again</button><button class="btn primary" type="button" id="bDone">Done</button></div>
+</dialog>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="criteria.js"></script>
+<script>
+(() => {
+const TO = ['rufus.cartwright', 'nhs.net'].join('@');
+const KEY = 'mdt-vote-v' + CRITERIA_VERSION;
+const LABELS = {1:"Don't include", 2:'Optional', 3:'Mandatory'};
+const $ = s => document.querySelector(s);
+let st = {votes: Array(FLAT.length).fill(0), cmt: {}, name: '', role: '', suggest: ''};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.votes && s.votes.length === FLAT.length) st = Object.assign(st, s); } catch {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch {} };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// render
+let i = 0, html = '';
+CRITERIA.forEach(([sec, items], si) => {
+  html += `<section class="card"><h2>${esc(sec)}<span class="sp"></span><span class="all">Set all: <button type="button" data-all="${si}" data-v="1">Don't</button><button type="button" data-all="${si}" data-v="2">Optional</button><button type="button" data-all="${si}" data-v="3">Mandatory</button></span></h2>`;
+  items.forEach(([label]) => {
+    html += `<div class="item" data-sec="${si}"><span class="lab" id="l${i}">${esc(label)}</span><span class="seg" role="group" aria-labelledby="l${i}">` +
+      [1,2,3].map(v => `<button type="button" data-i="${i}" data-v="${v}" aria-pressed="false">${LABELS[v]}</button>`).join('') + `</span></div>`;
+    i++;
+  });
+  html += `<details class="cmt"${st.cmt[si] ? ' open' : ''}><summary>Comment on ${esc(sec.toLowerCase())}</summary><textarea data-cmt="${si}">${esc(st.cmt[si] || '')}</textarea></details></section>`;
+});
+$('#sections').innerHTML = html;
+$('#vname').value = st.name; $('#vrole').value = st.role; $('#suggest').value = st.suggest;
+
+function paint(){
+  document.querySelectorAll('.seg button').forEach(b => b.setAttribute('aria-pressed', String(st.votes[+b.dataset.i] === +b.dataset.v)));
+  const n = st.votes.filter(Boolean).length;
+  $('#prog').textContent = `${n} of ${FLAT.length} voted`;
+  $('#bar').style.width = (100 * n / FLAT.length) + '%';
+  $('#smsg').textContent = n ? `${n} votes so far${n < FLAT.length ? ` · ${FLAT.length - n} skipped` : ''}` : 'Vote on any items, then send.';
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.seg button');
+  if (b) { const k = +b.dataset.i, v = +b.dataset.v; st.votes[k] = st.votes[k] === v ? 0 : v; save(); paint(); return; }
+  const a = e.target.closest('[data-all]');
+  if (a) { const si = +a.dataset.all, v = +a.dataset.v; document.querySelectorAll(`.item[data-sec="${si}"] .seg button[data-v="${v}"]`).forEach(x => st.votes[+x.dataset.i] = v); save(); paint(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset.cmt !== undefined) st.cmt[e.target.dataset.cmt] = e.target.value;
+  if (e.target.id === 'vname') st.name = e.target.value;
+  if (e.target.id === 'vrole') st.role = e.target.value;
+  if (e.target.id === 'suggest') st.suggest = e.target.value;
+  save();
+});
+
+function bodyText(full){
+  const code = `MDTVOTE${CRITERIA_VERSION}|${st.name.replace(/\|/g,'/')}|${st.role.replace(/\|/g,'/')}|${st.votes.join('')}`;
+  let s = `Votes on the urogynae MDT pro-forma from ${st.name} (${st.role}).\n\n`;
+  s += `Keep this line intact – it is read by the tally page:\n${code}\n`;
+  const pick = v => FLAT.filter((x, k) => st.votes[k] === v).map(x => x.label);
+  const sum = v => pick(v).length;
+  s += `\nMandatory ${sum(3)} · Optional ${sum(2)} · Don't include ${sum(1)} · No vote ${sum(0)}\n`;
+  if (full) [3,2,1].forEach(v => { const l = pick(v); if (l.length) s += `\n${LABELS[v].toUpperCase()}:\n- ${l.join('\n- ')}\n`; });
+  else if (pick(1).length) s += `\nDON'T INCLUDE:\n- ${pick(1).join('\n- ')}\n`;
+  const cm = CRITERIA.map(([sec], si) => st.cmt[si] && st.cmt[si].trim() ? `${sec}: ${st.cmt[si].trim()}` : '').filter(Boolean);
+  if (cm.length) s += `\nCOMMENTS\n${cm.join('\n')}\n`;
+  if (st.suggest.trim()) s += `\nSUGGESTIONS\n${st.suggest.trim()}\n`;
+  return s;
+}
+function mailto(){
+  const subj = `MDT pro-forma vote – ${st.name}`;
+  let b = bodyText(true), url = `mailto:${TO}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(b)}`;
+  if (url.length > 1900) { b = bodyText(false); url = `mailto:${TO}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(b)}`; }
+  if (url.length > 1900) { url = `mailto:${TO}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent('Paste your copied votes here.')}`; return {url, b: bodyText(true), tooLong: true}; }
+  return {url, b: bodyText(true), tooLong: false};
+}
+$('#bSend').onclick = () => {
+  if (!st.name.trim() || !st.role.trim()) { toast('Add your name and role first'); $('#vname').focus(); scrollTo({top:0, behavior:'smooth'}); return; }
+  if (!st.votes.some(Boolean)) { toast('Vote on at least one item'); return; }
+  const m = mailto();
+  $('#toAddr').textContent = TO; $('#body').textContent = m.b;
+  $('#dmsg').textContent = m.tooLong ? 'Your comments are too long to fill in the email automatically. Your email app should open: press Copy text and paste it into the message.' : 'Your email app should open with the message ready. Press send there.';
+  $('#dlg').showModal();
+  location.href = m.url;
+};
+$('#bMail').onclick = () => { location.href = mailto().url; };
+$('#bCopy').onclick = async () => { try { await navigator.clipboard.writeText($('#body').textContent); toast('Copied'); } catch { toast('Select the text and copy'); } };
+$('#bDone').onclick = () => $('#dlg').close();
+$('#bReset').onclick = () => { if (confirm('Clear all your votes and comments?')) { st = {votes: Array(FLAT.length).fill(0), cmt: {}, name: st.name, role: st.role, suggest: ''}; save(); document.querySelectorAll('[data-cmt]').forEach(t => t.value = ''); $('#suggest').value = ''; paint(); } };
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t.h); t.h = setTimeout(() => t.classList.remove('show'), 2200); }
+paint();
+})();
+</script>
+</body>
+</html>

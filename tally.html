@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDT Vote Tally</title>
+<meta name="description" content="Tally the emailed votes on the urogynae MDT pro-forma.">
+<style>
+:root{
+  --bg:#f4f6f8; --card:#fff; --ink:#17212b; --muted:#5b6875; --line:#d9e0e6; --soft:#eef2f5;
+  --accent:#0b6e75; --accent-ink:#fff;
+  --no:#c4473f; --opt:#d39a2b; --yes:#2f8f52; --none:#c9d1d8; --focus:#f2b705; --radius:10px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1418; --card:#171e24; --ink:#e6ecf1; --muted:#9aa7b3; --line:#2b353e; --soft:#1e272e;
+    --accent:#4fb8bf; --accent-ink:#06282b; --no:#e0675e; --opt:#e0aa45; --yes:#4fbf78; --none:#3a4550;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0f1418; --card:#171e24; --ink:#e6ecf1; --muted:#9aa7b3; --line:#2b353e; --soft:#1e272e;
+  --accent:#4fb8bf; --accent-ink:#06282b; --no:#e0675e; --opt:#e0aa45; --yes:#4fbf78; --none:#3a4550;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{font-size:19px;margin:6px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-bottom:12px}
+textarea{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px;width:100%;min-height:140px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 12px;border-radius:8px;font:inherit;font-size:13.5px;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+:focus-visible{outline:3px solid var(--focus);outline-offset:1px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.hint{font-size:12.5px;color:var(--muted)}
+.voters{font-size:13px}
+.legend{display:flex;gap:12px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:6px 8px;border-top:1px solid var(--soft);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;border-top:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums;width:44px}
+.sec td{font-weight:650;color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:14px}
+.stack{display:flex;height:12px;border-radius:3px;overflow:hidden;min-width:120px;background:var(--none)}
+.stack span{display:block;height:100%}
+.verdict{font-size:12px;font-weight:600;white-space:nowrap}
+.split{color:var(--opt)}
+.wrapt{overflow-x:auto}
+@media (max-width:620px){ .hide-s{display:none} }
+</style>
+</head>
+<body>
+<main>
+<h1>MDT pro-forma vote — tally</h1>
+<section class="card">
+  <p class="hint" style="margin-top:0">Paste the vote emails below (one or many, whole emails are fine). Each vote email contains a line beginning <code>MDTVOTE</code>. If someone votes twice, only their last vote counts. Nothing pasted here leaves this page.</p>
+  <textarea id="in" placeholder="Paste emails here"></textarea>
+  <div class="bar"><button class="btn primary" type="button" id="bGo">Tally</button><button class="btn" type="button" id="bCsv">Download CSV</button>
+    <label class="hint"><input type="checkbox" id="sort"> Most disputed first</label></div>
+</section>
+<section class="card" id="res" hidden>
+  <div class="voters" id="voters"></div>
+  <div class="legend" style="margin:8px 0"><span><i style="background:var(--yes)"></i>Mandatory</span><span><i style="background:var(--opt)"></i>Optional</span><span><i style="background:var(--no)"></i>Don't include</span><span><i style="background:var(--none)"></i>No vote</span></div>
+  <div class="wrapt"><table><thead><tr><th>Item</th><th class="n">Mand.</th><th class="n">Opt.</th><th class="n">Don't</th><th class="hide-s">Split</th><th>Leaning</th></tr></thead><tbody id="tb"></tbody></table></div>
+</section>
+<script src="criteria.js"></script>
+<script>
+(() => {
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let rows = [];
+function parse(text){
+  const re = /MDTVOTE(\d+)\|([^|\n]*)\|([^|\n]*)\|([0-3]+)/g, by = new Map(); let m, bad = 0;
+  text = text.replace(/=\r?\n/g, ''); // undo quoted-printable soft line breaks
+  while ((m = re.exec(text))) {
+    if (m[1] !== CRITERIA_VERSION || m[4].length !== FLAT.length) { bad++; continue; }
+    by.set(m[2].trim().toLowerCase(), {name: m[2].trim(), role: m[3].trim(), v: m[4]});
+  }
+  return {voters: [...by.values()], bad};
+}
+function tally(){
+  const {voters, bad} = parse($('#in').value);
+  $('#res').hidden = false;
+  if (!voters.length) { $('#voters').textContent = 'No votes found.' + (bad ? ` ${bad} vote line(s) were from a different version or damaged.` : ''); $('#tb').innerHTML = ''; rows = []; return; }
+  $('#voters').innerHTML = `<b>${voters.length} voter${voters.length > 1 ? 's' : ''}:</b> ` + voters.map(x => esc(`${x.name} (${x.role})`)).join(', ') + (bad ? ` <span class="hint">· ${bad} line(s) ignored (wrong version or damaged)</span>` : '');
+  rows = FLAT.map((it, k) => {
+    const c = {0:0,1:0,2:0,3:0}; voters.forEach(x => c[+x.v[k]]++);
+    const cast = c[1] + c[2] + c[3];
+    const top = Math.max(c[1], c[2], c[3]);
+    const split = cast ? 1 - top / cast : 0;
+    const winners = [3,2,1].filter(v => c[v] === top && top > 0);
+    const lean = !cast ? '—' : winners.length > 1 ? 'Tied' : {3:'Mandatory',2:'Optional',1:"Don't include"}[winners[0]];
+    return {...it, k, c, cast, split, lean};
+  });
+  draw();
+}
+function draw(){
+  const list = $('#sort').checked ? rows.slice().sort((a,b) => b.split - a.split || b.cast - a.cast) : rows;
+  let sec = '', h = '';
+  list.forEach(r => {
+    if (!$('#sort').checked && r.section !== sec) { sec = r.section; h += `<tr class="sec"><td colspan="6">${esc(sec)}</td></tr>`; }
+    const tot = r.cast + r.c[0] || 1, w = v => (100 * r.c[v] / tot) + '%';
+    h += `<tr><td>${esc(r.label)}${$('#sort').checked ? `<div class="hint">${esc(r.section)}</div>` : ''}</td><td class="n">${r.c[3]}</td><td class="n">${r.c[2]}</td><td class="n">${r.c[1]}</td>` +
+      `<td class="hide-s"><div class="stack" title="${r.c[3]} mandatory, ${r.c[2]} optional, ${r.c[1]} don't include, ${r.c[0]} no vote"><span style="width:${w(3)};background:var(--yes)"></span><span style="width:${w(2)};background:var(--opt)"></span><span style="width:${w(1)};background:var(--no)"></span></div></td>` +
+      `<td class="verdict ${r.split >= .4 || r.lean === 'Tied' ? 'split' : ''}">${r.lean}${r.split >= .4 && r.lean !== 'Tied' ? ' (split)' : ''}</td></tr>`;
+  });
+  $('#tb').innerHTML = h;
+}
+$('#bGo').onclick = tally;
+$('#sort').onchange = () => rows.length && draw();
+$('#bCsv').onclick = () => {
+  if (!rows.length) tally(); if (!rows.length) return;
+  const q = s => `"${String(s).replace(/"/g,'""')}"`;
+  const csv = ['Section,Item,Mandatory,Optional,Dont include,No vote,Leaning,Split'].concat(rows.map(r => [q(r.section), q(r.label), r.c[3], r.c[2], r.c[1], r.c[0], q(r.lean), r.split.toFixed(2)].join(','))).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], {type:'text/csv'})); a.download = 'mdt-vote-tally.csv'; document.body.appendChild(a); a.click(); a.remove();
+};
+})();
+</script>
+</main>
+</body>
+</html>
